@@ -1,0 +1,1 @@
+-- Data awal saham sudah ada di migrasi. Akun demo dibuat oleh: npm run demo:seed

@@ -1,0 +1,30 @@
+{
+  "name": "simsaham",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "description": "SIMSAHAM - simulasi perdagangan saham terpusat untuk keperluan akademik",
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@supabase/supabase-js": "^2.120.1",
+    "pg": "^8.23.1",
+    "supabase": "^3.7.0"
+  },
+  "scripts": {
+    "setup": "npm --prefix simulation-engine install && npm --prefix web install",
+    "db:start": "supabase start",
+    "db:stop": "supabase stop",
+    "db:reset": "supabase db reset",
+    "env": "node scripts/setup-env.mjs",
+    "demo:seed": "node scripts/seed-demo.mjs",
+    "lecturer:add": "node scripts/add-lecturer.mjs",
+    "dev:engine": "npm --prefix simulation-engine run dev",
+    "dev:web": "npm --prefix web run dev",
+    "build": "npm --prefix simulation-engine run build && npm --prefix web run build",
+    "test": "npm --prefix simulation-engine test",
+    "test:e2e": "playwright test"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
