@@ -8,4 +8,6 @@ export const SUPABASE_KEY = required(
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
   "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
 );
-export const ENGINE_URL = required(process.env.NEXT_PUBLIC_ENGINE_URL, "NEXT_PUBLIC_ENGINE_URL");
+
+/** Engine dan web dipasang di alamat yang sama, kecuali saat pengembangan dengan `next dev`. */
+export const engineUrl = () => (process.env.NODE_ENV === "development" ? "http://localhost:8787" : location.origin);

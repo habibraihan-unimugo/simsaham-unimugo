@@ -6,7 +6,7 @@ import { Button, Field, Notice } from "@/components/ui";
 import { num } from "@/lib/format";
 import { supabaseBrowser } from "@/lib/supabase/client";
 
-interface StockOption { symbol: string; name: string; sector: string; base_price: number }
+export interface StockOption { symbol: string; name: string; sector: string; base_price: number }
 
 const DEFAULTS = ["BBCA", "BBRI", "TLKM", "ASII", "ANTM", "UNVR", "KLBF", "GOTO"];
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
@@ -45,7 +45,7 @@ export function CreateSessionForm({ classId, stocks }: { classId: string; stocks
           setBusy(false);
           return setError(error.message);
         }
-        router.push(`/lecturer/sessions/${data}`);
+        router.push(`/lecturer/session?id=${data}`);
       }}
     >
       <Field label="Nama sesi">

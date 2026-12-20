@@ -1,4 +1,4 @@
-import { ENGINE_URL } from "../env";
+import { engineUrl } from "../env";
 import { supabaseBrowser } from "../supabase/client";
 
 export type Command =
@@ -11,7 +11,7 @@ export async function sendCommand(sessionId: string, command: Command): Promise<
   const { data } = await supabaseBrowser().auth.getSession();
   let response: Response;
   try {
-    response = await fetch(`${ENGINE_URL}/sessions/${sessionId}/control`, {
+    response = await fetch(`${engineUrl()}/sessions/${sessionId}/control`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token ?? ""}` },
       body: JSON.stringify(command),

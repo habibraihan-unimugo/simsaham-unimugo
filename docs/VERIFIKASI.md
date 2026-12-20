@@ -18,7 +18,7 @@ Uji browser membuka tiga proses browser terpisah, membandingkan seluruh tick yan
 
 ## Manual
 
-Siapkan dua browser berbeda, misalnya Edge dan Chrome, masing-masing dengan akun mahasiswa yang berbeda. Buka sesi yang sama, dan buka dasbor dosen di jendela ketiga.
+Siapkan dua browser berbeda, misalnya Edge dan Chrome, masing-masing dengan NIM yang berbeda. Buka sesi yang sama, dan buka dasbor dosen di jendela ketiga.
 
 ### Satu pasar bersama
 
@@ -43,9 +43,9 @@ order by symbol;
 
 ### Pemulihan
 
-- [ ] Matikan Wi-Fi satu mahasiswa. Dalam 12 detik muncul "Terputus", dan tombol order terkunci.
+- [ ] Matikan Wi-Fi satu mahasiswa. Dalam sekitar 15 detik muncul "Terputus", dan tombol order terkunci.
 - [ ] Nyalakan kembali. Status menjadi "Terhubung", dan harga serta grafiknya sama dengan jendela lain.
-- [ ] Hentikan proses engine, lalu nyalakan lagi. Pasar melanjutkan dari tick terakhir, dan catatan audit memuat "Mesin pulih setelah gangguan".
+- [ ] Di komputer sendiri: hentikan `npm run dev:engine`, lalu nyalakan lagi. Pasar melanjutkan dari tick terakhir, dan catatan audit memuat "Mesin pulih setelah gangguan".
 
 Memastikan tidak ada tick yang hilang atau ganda (hasil `jumlah` dan `terakhir` harus sama):
 
@@ -65,5 +65,6 @@ group by symbol;
 
 ### Hak akses
 
+- [ ] NIM yang tidak ada di daftar kelas ditolak saat masuk.
 - [ ] Akun mahasiswa yang membuka `/lecturer` dialihkan ke halamannya sendiri.
 - [ ] Mahasiswa dari kelas lain yang membuka tautan sesi mendapat "Halaman tidak ditemukan".

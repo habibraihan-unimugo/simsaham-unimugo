@@ -9,8 +9,9 @@ Ticker yang dipakai adalah ticker BEI, tetapi harga dan volumenya buatan kompute
 | Folder | Isi |
 |---|---|
 | [supabase/](supabase/) | Skema PostgreSQL, fungsi transaksi atomik, dan RLS |
-| [simulation-engine/](simulation-engine/) | Layanan Node.js yang terus berjalan: pembuat harga, pencocokan order, WebSocket, dan API kontrol dosen |
-| [web/](web/) | Aplikasi Next.js untuk mahasiswa dan dosen |
+| [cloudflare-engine/](cloudflare-engine/) | Engine di Cloudflare: jadwal pasar, WebSocket, login NIM, dan API kontrol dosen |
+| [web/](web/) | Aplikasi Next.js untuk mahasiswa dan dosen, diekspor menjadi berkas statis |
+| [simulation-engine/](simulation-engine/) | Rumus harga dan jam bursa yang dipakai engine, beserta uji databasenya. Engine Node.js lama di dalamnya tidak dipakai lagi oleh web. |
 | [e2e/](e2e/) | Uji dengan beberapa browser sungguhan |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Langkah pemasangan di produksi |
 | [docs/VERIFIKASI.md](docs/VERIFIKASI.md) | Daftar periksa untuk membuktikan pasar benar-benar bersama |
@@ -20,7 +21,7 @@ Browser mahasiswa/dosen ──RPC order, snapshot──► Supabase (PostgreSQL 
         ▲    │                                      ▲            │
         │    └──────perintah dosen (REST)──┐        │ commit     │ notifikasi
         │                                  ▼        │ tick       ▼ order
-        └──────────tick (WebSocket)────── simulation-engine ◄────┘
+        └──────────tick (WebSocket)────── cloudflare-engine ◄────┘
 ```
 
 Engine menyimpan setiap tick ke database lebih dulu, baru menyiarkannya. Harga yang pernah dilihat mahasiswa karena itu tidak pernah hilang saat engine mati.
@@ -33,29 +34,29 @@ Perlu Node.js 22 atau lebih baru dan Docker Desktop yang sedang berjalan.
 npm install           # alat di folder utama
 npm run setup         # dependensi engine dan web
 npm run db:start      # Supabase lokal; unduhan pertama beberapa GB
-npm run env           # membuat web/.env.local dan simulation-engine/.env
+npm run env           # membuat web/.env.local dan cloudflare-engine/.dev.vars
 npm run demo:seed     # akun, kelas, dan sesi contoh
 ```
 
 Lalu buka dua terminal:
 
 ```powershell
-npm run dev:engine    # http://localhost:4000
+npm run dev:engine    # http://localhost:8787
 npm run dev:web       # http://localhost:3000
 ```
 
-Akun contoh, kata sandi `demo12345`:
+Akun contoh:
 
-- Dosen: `dosen@demo.test`
-- Mahasiswa: `mahasiswa1@demo.test`, `mahasiswa2@demo.test`, `mahasiswa3@demo.test`
+- Mahasiswa, di http://localhost:3000: NIM `2401001`, `2401002`, atau `2401003`, tanpa kata sandi
+- Dosen, di http://localhost:3000/login/dosen: `dosen@demo.test`, kata sandi `demo12345`
 
-Email yang dikirim aplikasi secara lokal (konfirmasi akun, atur ulang kata sandi) muncul di http://127.0.0.1:54324.
+Email yang dikirim aplikasi secara lokal (atur ulang kata sandi dosen) muncul di http://127.0.0.1:54324.
 
-Untuk menambah dosen sungguhan:
+## Menyiapkan kelas
 
-```powershell
-npm run lecturer:add -- nama@kampus.ac.id
-```
+1. Dosen membuat kelas, lalu menempelkan daftar NIM dan nama di halaman kelas. Dua kolom dari Excel bisa langsung ditempel.
+2. Dosen membuat sesi simulasi.
+3. Mahasiswa membuka alamat aplikasi dan mengetik NIM. Tidak ada pendaftaran maupun kata sandi.
 
 ## Aturan simulasi
 
@@ -83,9 +84,9 @@ npm run lecturer:add -- nama@kampus.ac.id
 ## Pengujian
 
 ```powershell
-npm test              # generator harga, transaksi, RLS, dan pemulihan engine
+npm test              # generator harga, transaksi, RLS, login NIM, dan pemulihan engine
 npm run build
-npm run test:e2e      # tiga browser terpisah; memakai Microsoft Edge di Windows
+npm run test:e2e      # beberapa browser terpisah; memakai Edge atau Chrome di Windows
 ```
 
-Supabase lokal harus berjalan dan engine pengembangan harus dimatikan dulu, karena hanya satu engine yang boleh aktif pada satu database. Jalankan `npm test` dari PowerShell; dari Git Bash, Vitest gagal memuat modulnya di Windows.
+Supabase lokal harus berjalan dan engine pengembangan harus dimatikan dulu, karena ujinya memakai port yang sama. Jalankan `npm test` dari PowerShell; dari Git Bash, Vitest gagal memuat modulnya di Windows.

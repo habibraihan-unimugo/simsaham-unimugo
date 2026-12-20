@@ -1,37 +1,20 @@
-import { spawn, type ChildProcess } from "node:child_process";
 import { chromium, expect, test, type Browser, type Page } from "@playwright/test";
-import pg from "pg";
-import { LECTURER, PASSWORD, seedDemo, STUDENTS } from "../scripts/seed-demo.mjs";
-import { root } from "../scripts/local.mjs";
+import { localEngine, testClass } from "../scripts/testing.mjs";
+import { loginLecturer, loginNim, seed } from "./fixtures";
 
-let demo: Awaited<ReturnType<typeof seedDemo>>;
-let db: pg.Client;
-let engine: ChildProcess;
+const engine = localEngine();
+let t: Awaited<ReturnType<typeof testClass>>;
+let demo: Awaited<ReturnType<typeof seed>>;
+let db: typeof t.db;
 const browsers: Browser[] = [];
-
-const health = () => fetch("http://localhost:4000/health").then((r) => r.json()).catch(() => null);
-
-async function startEngine() {
-  engine = spawn(process.execPath, ["dist/index.js"], {
-    cwd: `${root}/simulation-engine`,
-    stdio: ["ignore", "ignore", "inherit"],
-    env: { ...process.env, DATABASE_URL: demo.dbUrl, SUPABASE_URL: demo.apiUrl, PORT: "4000", WEB_ORIGINS: "http://localhost:3000" },
-  });
-  await expect.poll(async () => (await health())?.role).toBe("active");
-}
-async function killEngine() {
-  const exit = new Promise((r) => engine.once("exit", r));
-  engine.kill("SIGKILL");
-  await exit;
-}
 
 interface Frame { at: number; raw: string }
 
 /** Setiap pengguna memakai PROSES browser terpisah, bukan sekadar tab. */
-async function open(email: string, path: string, channel: string | undefined) {
+async function open(who: "dosen" | 0 | 1, path: string, channel: string | undefined) {
   const browser = await chromium.launch({ channel });
   browsers.push(browser);
-  const page = await browser.newPage({ baseURL: "http://localhost:3000", viewport: { width: 1440, height: 1000 } });
+  const page = await browser.newPage({ baseURL: "http://localhost:8787", viewport: { width: 1440, height: 1000 } });
   const ticks: Frame[] = [];
   const errors: string[] = [];
   page.on("websocket", (ws) => ws.on("framereceived", ({ payload }) => {
@@ -39,11 +22,8 @@ async function open(email: string, path: string, channel: string | undefined) {
     if (raw.startsWith('{"type":"tick"')) ticks.push({ at: performance.now(), raw });
   }));
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto("/login");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Kata sandi").fill(PASSWORD);
-  await page.getByRole("button", { name: "Masuk" }).click();
-  await page.waitForURL(/\/(student|lecturer)$/);
+  if (who === "dosen") await loginLecturer(page, demo.email, t.password);
+  else await loginNim(page, demo.nims[who]!);
   await page.goto(path);
   await live(page);
   return { browser, page, ticks, errors };
@@ -56,24 +36,23 @@ const quotes = (page: Page) =>
   page.locator("[data-testid^=quote-]").evaluateAll((els) => Object.fromEntries(els.map((e) => [e.getAttribute("data-testid"), e.getAttribute("data-price")])));
 
 test.beforeAll(async () => {
-  demo = await seedDemo(`Uji dua browser ${new Date().toISOString().slice(11, 19)}`);
-  db = new pg.Client({ connectionString: demo.dbUrl });
-  await db.connect();
-  await startEngine();
+  t = await testClass();
+  db = t.db;
+  demo = await seed(t, "Uji dua browser");
+  await engine.start();
 });
 test.afterAll(async () => {
   for (const b of browsers) await b.close().catch(() => {});
-  await db.query("update simulation_sessions set status='ENDED' where id=$1 and status='RUNNING'", [demo.sessionId]);
-  await db.end();
-  await killEngine();
+  engine.dispose();
+  await t.cleanup();
 });
 
 test("satu pasar bersama, dari awal sampai pulih dari gangguan", async ({ channel }, info) => {
-  const path = (role: string) => `/${role}/sessions/${demo.sessionId}`;
+  const path = (role: string) => `/${role}/session?id=${demo.sessionId}`;
   const shot = (page: Page, name: string) => page.screenshot({ path: info.outputPath(`${name}.png`), fullPage: true });
-  const dosen = await open(LECTURER, path("lecturer"), channel);
-  const a = await open(STUDENTS[0]!, path("student"), channel);
-  const b = await open(STUDENTS[1]!, path("student"), channel);
+  const dosen = await open("dosen", path("lecturer"), channel);
+  const a = await open(0, path("student"), channel);
+  const b = await open(1, path("student"), channel);
 
   await test.step("kontrol dosen sampai ke semua layar", async () => {
     await expect(a.page.getByTestId("submit-order")).toBeDisabled();
@@ -83,7 +62,7 @@ test("satu pasar bersama, dari awal sampai pulih dari gangguan", async ({ channe
       await status(u.page, "RUNNING");
       await expect(u.page.getByTestId("speed")).toHaveText("5x");
     }
-    await expect(dosen.page.getByTestId("online")).toHaveText("2 dari 3");
+    await expect(dosen.page.getByTestId("online")).toHaveText("2 dari 2");
   });
 
   await test.step("order mahasiswa dieksekusi dan terlihat dosen", async () => {
@@ -128,12 +107,12 @@ test("satu pasar bersama, dari awal sampai pulih dari gangguan", async ({ channe
   });
 
   await test.step("engine mati mendadak: klien tahu, lalu menyusul tanpa celah", async () => {
-    await killEngine();
+    engine.kill();
     await expect(a.page.getByTestId("connection")).toHaveAttribute("data-state", "reconnecting");
     await expect(a.page.getByTestId("submit-order")).toBeDisabled();
     await shot(a.page, "terputus");
     const dead = await seqOf();
-    await startEngine();
+    await engine.start();
     for (const u of [a, b, dosen]) await live(u.page);
     await expect.poll(seqOf).toBeGreaterThan(dead + 10);
     await dosen.page.getByRole("button", { name: "Jeda", exact: true }).click();
@@ -152,7 +131,7 @@ test("satu pasar bersama, dari awal sampai pulih dari gangguan", async ({ channe
     for (const u of [a, b, dosen]) await u.browser.close();
     const closed = await seqOf();
     await expect.poll(seqOf, { timeout: 20_000 }).toBeGreaterThan(closed + 20);
-    const again = await open(STUDENTS[0]!, path("student"), channel);
+    const again = await open(0, path("student"), channel);
     await expect.poll(() => shownSeq(again.page)).toBeGreaterThan(closed + 20);
     await expect(again.page.getByRole("cell", { name: "BBCA" })).toBeVisible(); // portofolio utuh
     expect([...errors, ...again.errors]).toEqual([]);
@@ -160,15 +139,15 @@ test("satu pasar bersama, dari awal sampai pulih dari gangguan", async ({ channe
   });
 
   await test.step("reset mengembalikan semua layar, riwayat lama bisa ditinjau", async () => {
-    const d = await open(LECTURER, path("lecturer"), channel);
-    const m = await open(STUDENTS[0]!, path("student"), channel);
+    const d = await open("dosen", path("lecturer"), channel);
+    const m = await open(0, path("student"), channel);
     await d.page.getByRole("button", { name: "Reset…" }).click();
     await d.page.getByRole("button", { name: "Reset sesi" }).click();
     for (const u of [d, m]) await status(u.page, "IDLE");
     await expect(m.page.getByTestId("equity")).toHaveText("Rp100.000.000");
     await expect(m.page.getByText("Belum ada saham.")).toBeVisible();
     await expect(d.page.getByTestId("audit")).toContainText("Mereset sesi");
-    await d.page.goto(`/sessions/${demo.sessionId}/replay`);
+    await d.page.goto(`/replay?id=${demo.sessionId}`);
     await d.page.getByLabel("Putaran").selectOption("1");
     await expect(d.page.getByText(/^\d+\/\d+$/)).not.toHaveText("0/0");
     await shot(d.page, "tinjau-ulang");

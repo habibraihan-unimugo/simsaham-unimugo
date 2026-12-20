@@ -49,11 +49,11 @@ export function LecturerDesk({ sessionId, classId }: { sessionId: string; classI
   }, [sessionId]);
   const refreshBoard = useThrottled(loadBoard, 2_000);
 
-  // Setiap tick dan setiap order dapat mengubah peringkat.
+  // Setiap tick, setiap order, dan mahasiswa yang baru masuk dapat mengubah peringkat.
   const seq = session?.seq;
   useEffect(() => {
     if (seq !== undefined) refreshBoard();
-  }, [seq, refreshBoard]);
+  }, [seq, presence.online, refreshBoard]);
 
   // Muat ulang feed saat tersambung kembali (bisa ada yang terlewat) dan setelah reset.
   const runNo = session?.runNo;
@@ -101,9 +101,9 @@ export function LecturerDesk({ sessionId, classId }: { sessionId: string; classI
 
   return (
     <div className="space-y-4">
-      <MarketHeader state={state} back={{ href: `/lecturer/classes/${classId}`, label: "Kembali ke kelas" }} />
+      <MarketHeader state={state} back={{ href: `/lecturer/class?id=${classId}`, label: "Kembali ke kelas" }} />
       {session && (
-        <Panel title="Kontrol pasar" action={<Link className="text-sm text-accent underline" href={`/sessions/${sessionId}/replay`}>Tinjau ulang riwayat</Link>}>
+        <Panel title="Kontrol pasar" action={<Link className="text-sm text-accent underline" href={`/replay?id=${sessionId}`}>Tinjau ulang riwayat</Link>}>
           <ControlPanel session={session} />
         </Panel>
       )}

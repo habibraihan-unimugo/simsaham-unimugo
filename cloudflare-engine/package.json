@@ -1,0 +1,27 @@
+{
+  "name": "simsaham-cloudflare-engine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "predev": "node -e \"process.getBuiltinModule('fs').mkdirSync('../web/out',{recursive:true})\"",
+    "dev": "wrangler dev",
+    "typecheck": "tsc --noEmit",
+    "test": "node test-local.mjs",
+    "bench": "node bench.mjs"
+  },
+  "dependencies": {
+    "jose": "^6.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "@types/node": "^24.19.5",
+    "typescript": "^5.9.3",
+    "wrangler": "^4.176.0",
+    "ws": "^8.23.4"
+  }
+}

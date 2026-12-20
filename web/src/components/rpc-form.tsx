@@ -1,13 +1,11 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { Button, Notice } from "@/components/ui";
 import { supabaseBrowser } from "@/lib/supabase/client";
 
-/** Formulir kecil yang memanggil satu RPC database lalu menyegarkan halaman. */
-export function RpcForm({ fn, param, submit, children }: { fn: string; param: string; submit: string; children: ReactNode }) {
-  const router = useRouter();
+/** Formulir kecil yang memanggil satu RPC database lalu memberi tahu halamannya. */
+export function RpcForm({ fn, param, submit, onDone, children }: { fn: string; param: string; submit: string; onDone: () => void; children: ReactNode }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   return (
@@ -22,7 +20,7 @@ export function RpcForm({ fn, param, submit, children }: { fn: string; param: st
         setBusy(false);
         if (error) return setError(error.message);
         form.reset();
-        router.refresh();
+        onDone();
       }}
     >
       {children}
