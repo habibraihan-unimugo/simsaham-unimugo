@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { ENGINE_URL } from "../env";
+import { engineUrl } from "../env";
 import type { Candle, FeedOrder, Portfolio, SessionInfo, SessionStatus, Snapshot, Stock, Timeframe } from "../types";
 
 export type ConnectionState = "connecting" | "live" | "reconnecting" | "denied";
@@ -42,11 +42,11 @@ type ServerMessage =
   | TickMessage
   | SessionMessage
   | { type: "subscribed" }
-  | { type: "heartbeat" }
   | { type: "presence"; online: number; students?: { id: string; name: string }[] }
   | { type: "order"; order: FeedOrder };
 
-const SILENCE_LIMIT_MS = 12_000; // engine mengirim heartbeat tiap 5 detik
+const PING_MS = 5_000;
+const MAX_UNANSWERED = 2;
 const CANDLE_PAGE = 1_000;
 const WIB = 25_200;
 const TF_SECONDS: Record<Timeframe, number> = { "1m": 60, "5m": 300, "15m": 900, "1h": 3600, "1d": 86_400 };
@@ -69,7 +69,9 @@ export class MarketConnection {
   private ws: WebSocket | null = null;
   private attempts = 0;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
-  private silenceTimer: ReturnType<typeof setTimeout> | null = null;
+  private pingTimer: ReturnType<typeof setInterval> | null = null;
+  /** Ping yang belum disusul pesan apa pun dari engine. */
+  private unanswered = 0;
   private stopped = true;
 
   /** Pesan yang tiba selagi snapshot diambil; null bila tidak sedang sinkronisasi. */
@@ -129,8 +131,9 @@ export class MarketConnection {
     window.removeEventListener("online", this.wake);
     document.removeEventListener("visibilitychange", this.wake);
     this.unsubscribeAuth?.();
-    for (const t of [this.reconnectTimer, this.silenceTimer, this.portfolioTimer]) if (t) clearTimeout(t);
-    this.reconnectTimer = this.silenceTimer = this.portfolioTimer = null;
+    for (const t of [this.reconnectTimer, this.portfolioTimer]) if (t) clearTimeout(t);
+    this.reconnectTimer = this.portfolioTimer = null;
+    this.stopPing();
     const ws = this.ws;
     this.ws = null;
     this.subscribed = false;
@@ -193,14 +196,15 @@ export class MarketConnection {
     if (this.stopped || this.ws) return;
     if (!data.session) return this.set({ connection: "denied", error: "Sesi masuk Anda berakhir. Silakan masuk kembali." });
 
-    const ws = new WebSocket(`${ENGINE_URL.replace(/^http/, "ws")}/ws`);
+    const ws = new WebSocket(`${engineUrl().replace(/^http/, "ws")}/ws?session=${this.sessionId}`);
     const token = data.session.access_token;
     this.ws = ws;
-    this.watchSilence();
+    this.startPing(ws);
     ws.onopen = () => ws.send(JSON.stringify({ type: "subscribe", sessionId: this.sessionId, token }));
     ws.onmessage = (e) => {
       if (this.ws !== ws) return;
-      this.watchSilence();
+      this.unanswered = 0;
+      if (e.data === "pong") return;
       this.receive(JSON.parse(e.data as string) as ServerMessage);
     };
     ws.onclose = (e) => void this.closed(ws, e.code);
@@ -210,7 +214,7 @@ export class MarketConnection {
     if (this.ws !== ws) return;
     this.ws = null;
     this.subscribed = false;
-    if (this.silenceTimer) clearTimeout(this.silenceTimer);
+    this.stopPing();
     if (this.stopped) return;
     if (code === 4403) return this.set({ connection: "denied", error: "Anda tidak memiliki akses ke sesi ini." });
     this.set({ connection: "reconnecting" });
@@ -221,15 +225,27 @@ export class MarketConnection {
     this.reconnectTimer = setTimeout(() => void this.connect(), delay);
   }
 
-  /** Koneksi bisa mati tanpa kabar (laptop tidur, Wi-Fi berpindah); anggap putus bila sunyi. */
-  private watchSilence(): void {
-    if (this.silenceTimer) clearTimeout(this.silenceTimer);
-    const ws = this.ws;
-    this.silenceTimer = setTimeout(() => {
-      if (!ws || this.ws !== ws) return;
-      ws.close();
-      void this.closed(ws, 4000);
-    }, SILENCE_LIMIT_MS);
+  /**
+   * Koneksi bisa mati tanpa kabar (laptop tidur, Wi-Fi berpindah). Cloudflare menjawab "ping"
+   * tanpa membangunkan engine; dua ping tanpa balasan berarti koneksinya putus.
+   */
+  private startPing(ws: WebSocket): void {
+    this.stopPing();
+    this.unanswered = 0;
+    this.pingTimer = setInterval(() => {
+      if (this.ws !== ws) return;
+      if (this.unanswered >= MAX_UNANSWERED) {
+        ws.close();
+        return void this.closed(ws, 4000);
+      }
+      this.unanswered++;
+      if (ws.readyState === WebSocket.OPEN) ws.send("ping");
+    }, PING_MS);
+  }
+
+  private stopPing(): void {
+    if (this.pingTimer) clearInterval(this.pingTimer);
+    this.pingTimer = null;
   }
 
   private send(message: object): void {

@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "simsaham-engine",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "send_metrics": false,
+  "observability": { "enabled": true },
+  // Web statis dari `npm run build`. Permintaan halaman tidak menjalankan kode, jadi tidak memakan kuota.
+  "assets": {
+    "directory": "../web/out",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/ws", "/health", "/auth/nim", "/sessions/*"]
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "SESSION", "class_name": "SessionObject" }]
+  },
+  // Paket gratis hanya mendukung Durable Object berbasis SQLite.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["SessionObject"] }],
+  "vars": {
+    // Milidetik nyata per tick pada 1x.
+    "BASE_TICK_MS": "1000",
+    // Tick per pemanggilan alarm. Paket gratis membatasi 50 permintaan keluar per pemanggilan.
+    "TICKS_PER_ALARM": "20"
+  }
+  // Rahasia, dipasang lewat `wrangler secret put`: SUPABASE_URL, SUPABASE_SECRET_KEY
+}

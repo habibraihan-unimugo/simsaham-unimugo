@@ -14,7 +14,7 @@ export function AppShell({ profile, children, wide }: { profile: Profile; childr
             <span className="truncate">
               {profile.full_name} <span className="text-muted">({profile.role === "lecturer" ? "Dosen" : "Mahasiswa"})</span>
             </span>
-            <LogoutButton />
+            <LogoutButton role={profile.role} />
           </div>
         </div>
       </header>

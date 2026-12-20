@@ -36,7 +36,7 @@ export function TradingDesk({ sessionId }: { sessionId: string }) {
       <MarketHeader state={state} back={{ href: "/student", label: "Kelas saya" }} />
       {finished && (
         <p className="text-sm">
-          Sesi ini sudah selesai. <Link className="text-accent underline" href={`/sessions/${sessionId}/replay`}>Tinjau ulang pergerakan harga</Link>
+          Sesi ini sudah selesai. <Link className="text-accent underline" href={`/replay?id=${sessionId}`}>Tinjau ulang pergerakan harga</Link>
         </p>
       )}
       {value && me && (

@@ -2,6 +2,7 @@
 
 import { Empty, td, tdr, th, thr } from "@/components/ui";
 import { clock, num, ORDER_STATUS_LABEL, ORDER_TYPE_LABEL, percentSigned, rupiah, rupiahSigned, simTimeShort, tone } from "@/lib/format";
+import { nimOf } from "@/lib/nim";
 import type { AuditRow, FeedOrder, LeaderboardRow } from "@/lib/types";
 
 export function Leaderboard({ rows, online }: { rows: LeaderboardRow[]; online: Set<string> }) {
@@ -21,7 +22,7 @@ export function Leaderboard({ rows, online }: { rows: LeaderboardRow[]; online: 
               <td className={tdr}>{r.rank}</td>
               <td className={td}>
                 <span className="font-medium">{r.name}</span>
-                <span className="block text-xs text-muted">{online.has(r.studentId) ? "● Online" : "○ Offline"}</span>
+                <span className="block text-xs text-muted"><span className="font-mono">{nimOf(r.email)}</span> · {online.has(r.studentId) ? "● Online" : "○ Offline"}</span>
               </td>
               <td className={`${tdr} font-semibold`}>{rupiah(r.equity)}</td>
               <td className={`${tdr} ${tone(r.returnPct)}`}>{percentSigned(r.returnPct)}</td>

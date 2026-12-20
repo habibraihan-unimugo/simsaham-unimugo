@@ -6,8 +6,11 @@ import { localSupabase } from "./local.mjs";
 
 export const PASSWORD = "demo12345";
 export const LECTURER = "dosen@demo.test";
-export const STUDENTS = ["mahasiswa1@demo.test", "mahasiswa2@demo.test", "mahasiswa3@demo.test"];
-const NAMES = ["Siti Rahma", "Budi Santoso", "Dewi Lestari"];
+export const STUDENTS = [
+  { nim: "2401001", name: "Siti Rahma" },
+  { nim: "2401002", name: "Budi Santoso" },
+  { nim: "2401003", name: "Dewi Lestari" },
+];
 
 export async function seedDemo(sessionName = "Pertemuan 1") {
   const s = localSupabase();
@@ -32,22 +35,19 @@ export async function seedDemo(sessionName = "Pertemuan 1") {
   };
 
   const dosen = await signIn(LECTURER, "Dr. Ahmad Fauzi");
-  let [kelas] = ok(await dosen.from("classes").select("id, join_code").eq("name", "Manajemen Investasi A"));
+  let [kelas] = ok(await dosen.from("classes").select("id").eq("name", "Manajemen Investasi A"));
   kelas ??= ok(await dosen.rpc("create_class", { p_name: "Manajemen Investasi A" }));
-  for (const [i, email] of STUDENTS.entries()) {
-    ok(await (await signIn(email, NAMES[i])).rpc("join_class", { p_code: kelas.join_code }));
-  }
+  ok(await dosen.rpc("add_students", { p_class_id: kelas.id, p_students: STUDENTS }));
   const sessionId = ok(await dosen.rpc("create_session", {
     p_class_id: kelas.id, p_name: sessionName, p_start_date: "2027-01-04", p_trading_days: 5,
     p_symbols: ["BBCA", "BBRI", "TLKM", "ASII", "ANTM", "UNVR", "KLBF", "GOTO"],
   }));
-  return { sessionId, classId: kelas.id, joinCode: kelas.join_code, ...s };
+  return { sessionId, classId: kelas.id, ...s };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const { joinCode } = await seedDemo();
-  console.log(`Akun demo siap (kata sandi semua akun: ${PASSWORD})
-  Dosen     : ${LECTURER}
-  Mahasiswa : ${STUDENTS.join(", ")}
-  Kode kelas: ${joinCode}`);
+  await seedDemo();
+  console.log(`Data demo siap.
+  Dosen     : ${LECTURER}, kata sandi ${PASSWORD}
+  Mahasiswa : NIM ${STUDENTS.map((s) => s.nim).join(", ")} (tanpa kata sandi)`);
 }

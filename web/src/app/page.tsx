@@ -1,7 +1,5 @@
-import { redirect } from "next/navigation";
-import { requireProfile } from "@/lib/supabase/server";
+import { HomeRedirect } from "@/components/pages/home-redirect";
 
-export default async function Home() {
-  const profile = await requireProfile();
-  redirect(profile.role === "lecturer" ? "/lecturer" : "/student");
+export default function Home() {
+  return <HomeRedirect />;
 }
