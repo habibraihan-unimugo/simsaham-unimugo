@@ -57,7 +57,9 @@ export function TradingDesk({ sessionId }: { sessionId: string }) {
         <Panel title="Order" className="max-lg:order-3">
           {stock && me
             ? <OrderForm key={stock.symbol} sessionId={sessionId} stock={stock} me={me} blocked={blocked} onDone={refresh} />
-            : <Empty>Memuat…</Empty>}
+            : session && !me
+              ? <Empty>{finished ? "Sesi sudah berakhir." : "Anda belum punya portofolio di sesi ini. Hubungi dosen Anda."}</Empty>
+              : <Empty>Memuat…</Empty>}
         </Panel>
       </div>
       <Panel>

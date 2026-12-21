@@ -282,6 +282,20 @@ describe('keamanan (RLS & hak akses)', () => {
     expect((await me(telat, a)).cash).toBe(100_000_000);
   });
 
+  it('mahasiswa yang bergabung saat sesi ENDED mendapat portofolio setelah RESET', async () => {
+    const kelas = await createClass(dosen, []);
+    const s = await createSession(dosen, kelas.id);
+    sessions.push(s);
+    await control(s, dosen, 'END');
+    const akhir = await createUser('Akhir', 'student');
+    await rpc(akhir, 'join_class', { p_code: kelas.join_code });
+    expect(await me(akhir, s)).toBeNull();
+    await control(s, dosen, 'RESET');
+    await control(s, dosen, 'START');
+    expect(await me(akhir, s)).toMatchObject({ cash: 100_000_000 });
+    expect(await market(akhir, s, 'BUY', 1)).toMatchObject({ status: 'FILLED' });
+  });
+
   it('leaderboard menghitung ekuitas dan peringkat', async () => {
     const s = await running();
     await market(ani, s, 'BUY', 100);
