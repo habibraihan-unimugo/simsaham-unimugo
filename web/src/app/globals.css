@@ -17,6 +17,14 @@
   --down-solid: #c23a27;
   --warn: #8a5a00;
   --warn-bg: #fdf3dc;
+  /* Garis indikator. Selalu disertai label teks di tombol dan legenda, tidak pernah warna saja. */
+  --ind-ma5: #2f6fd6;
+  --ind-ma20: #c26a00;
+  --ind-ma50: #8a4fc7;
+  --ind-ma100: #7d6a00;
+  --ind-band: #7a8792;
+  --ind-rsi: #8a4fc7;
+  --ind-adx: #7d6a00;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -35,6 +43,13 @@
     --down-solid: #c4402c;
     --warn: #f0c266;
     --warn-bg: #2e2612;
+    --ind-ma5: #6aa7ff;
+    --ind-ma20: #f0a34a;
+    --ind-ma50: #c39cf2;
+    --ind-ma100: #e0c25a;
+    --ind-band: #8796a2;
+    --ind-rsi: #c39cf2;
+    --ind-adx: #e0c25a;
   }
 }
 

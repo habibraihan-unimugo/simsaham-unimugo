@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { PriceChart } from "@/components/price-chart";
+import { AnalysisChart } from "@/components/technical/analysis-chart";
 import { Button, Field, Notice, Panel } from "@/components/ui";
 import { num, short, simTime } from "@/lib/format";
 import { supabaseBrowser } from "@/lib/supabase/client";
@@ -86,13 +86,14 @@ export function Replay({ sessionId, symbols, runNo }: { sessionId: string; symbo
         )}
       </div>
       {error && <div className="p-4"><Notice tone="error">{error}</Notice></div>}
-      <PriceChart candles={visible} version={`${key} ${position}`} label={key} daily={timeframe === "1d"} className="h-[520px]" />
-      <div className="flex items-center gap-3 border-t border-line p-4">
-        <Button aria-label="Mundur satu candle" disabled={position <= 1} onClick={() => move(-1)}>−1</Button>
-        <input type="range" aria-label="Posisi waktu" className="w-full accent-accent" min={1} max={Math.max(1, candles.length)} value={Math.max(1, position)} disabled={!candles.length} onChange={(e) => setPosition(e.target.valueAsNumber)} />
-        <Button aria-label="Maju satu candle" disabled={position >= candles.length} onClick={() => move(1)}>+1</Button>
-        <span className="num text-sm text-muted">{num(visible.length)}/{num(candles.length)}</span>
-      </div>
+      <AnalysisChart candles={visible} version={`${key} ${position}`} label={key} daily={timeframe === "1d"} height={520}>
+        <div className="flex items-center gap-3 border-t border-line p-4">
+          <Button aria-label="Mundur satu candle" disabled={position <= 1} onClick={() => move(-1)}>−1</Button>
+          <input type="range" aria-label="Posisi waktu" className="w-full accent-accent" min={1} max={Math.max(1, candles.length)} value={Math.max(1, position)} disabled={!candles.length} onChange={(e) => setPosition(e.target.valueAsNumber)} />
+          <Button aria-label="Maju satu candle" disabled={position >= candles.length} onClick={() => move(1)}>+1</Button>
+          <span className="num text-sm text-muted">{num(visible.length)}/{num(candles.length)}</span>
+        </div>
+      </AnalysisChart>
     </Panel>
   );
 }

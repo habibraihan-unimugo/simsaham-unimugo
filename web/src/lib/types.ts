@@ -27,10 +27,16 @@ export interface SessionInfo {
   lastTickAt: string | null;
 }
 
+export const CATEGORIES = ["LQ45", "KOMPAS100", "Non-LQ45", "Pemantauan Khusus"] as const;
+export type Category = (typeof CATEGORIES)[number];
+
 export interface Stock {
   symbol: string;
   name: string;
   sector: string;
+  category: Category;
+  /** Harga awal sesi; dasar Indeks simulasi. */
+  initial: number;
   price: number;
   prevClose: number;
   dayOpen: number;

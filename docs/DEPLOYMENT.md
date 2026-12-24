@@ -87,7 +87,7 @@ NIM harus ada di daftar mahasiswa salah satu kelas. Mengeluarkan mahasiswa dari 
 |---|---|
 | Durable Objects: 13.000 GB-detik per hari | Sekitar 28 jam pasar berjalan per hari, dijumlahkan dari semua sesi |
 | Durable Objects: 100.000 permintaan per hari | Perintah dosen, ping koneksi (20 ping dihitung satu), dan satu alarm per 20 tick. Halaman web tidak dihitung. |
-| Supabase: database 500 MB | Sekitar 10 MB untuk sesi 5 hari bursa dengan 8 saham |
+| Supabase: database 500 MB | Sekitar 10 MB untuk sesi 5 hari bursa dengan 8 saham, ditambah sekitar 1,5 MB riwayat 140 hari (sekitar 6 MB bila memakai 35 saham) |
 | Supabase: dijeda setelah seminggu tidak aktif | Buka dashboard beberapa hari sebelum kuliah dan aktifkan kembali bila perlu |
 
 Batas harian Cloudflare dihitung ulang pukul 07.00 WIB. Bila terlampaui, engine berhenti melayani sampai saat itu; data yang sudah tersimpan tidak hilang.

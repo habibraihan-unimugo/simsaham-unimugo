@@ -125,7 +125,7 @@ it('candle 5m dan 1d di database konsisten dengan tick', async () => {
                          floor((extract(epoch from sim_time)+25200)/$2::int) b from price_ticks where session_id=$1 and symbol='GOTO'),
             e as (select b, (array_agg(open order by seq))[1] o, max(high) h, min(low) l, (array_agg(price order by seq desc))[1] c, sum(market_volume) v from t group by b),
             c as (select floor((extract(epoch from "timestamp")+25200)/$2::int) b, open o, high h, low l, close c, market_volume v
-                    from market_candles where session_id=$1 and symbol='GOTO' and timeframe=$3)
+                    from market_candles where session_id=$1 and symbol='GOTO' and timeframe=$3 and run_no > 0)  -- run 0 = riwayat sebelum sesi
        select (select count(*)::int from e) n, (select count(*)::int from c) m,
               (select count(*)::int from e join c using (b, o, h, l, c, v)) same`, [session, sec, tf]);
     expect(rows[0].n).toBeGreaterThan(0);

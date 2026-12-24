@@ -22,7 +22,7 @@
     "dev:web": "npm --prefix web run dev",
     "build": "npm --prefix cloudflare-engine run typecheck && npm --prefix web run build",
     "deploy": "node scripts/deploy.mjs",
-    "test": "npm --prefix simulation-engine test && npm --prefix cloudflare-engine test",
+    "test": "npm --prefix web test && npm --prefix simulation-engine test && npm --prefix cloudflare-engine test",
     "test:e2e": "playwright test"
   },
   "engines": {

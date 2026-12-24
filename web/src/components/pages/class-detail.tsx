@@ -25,7 +25,7 @@ async function loadClass(id: string) {
       .eq("id", id)
       .order("created_at", { referencedTable: "simulation_sessions", ascending: false })
       .maybeSingle<ClassRow>(),
-    supabase.from("stocks").select("symbol, name, sector, base_price").order("sector").order("symbol").returns<StockOption[]>(),
+    supabase.from("stocks").select("symbol, name, sector, category, base_price").order("sector").order("symbol").returns<StockOption[]>(),
   ]);
   return { data: detail.data && { ...detail.data, stocks: stocks.data ?? [] }, error: detail.error ?? stocks.error };
 }

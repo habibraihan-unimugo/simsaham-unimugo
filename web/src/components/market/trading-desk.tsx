@@ -9,6 +9,7 @@ import { valuePortfolio } from "@/lib/trading";
 import { MarketChart } from "./market-chart";
 import { MarketHeader } from "./market-header";
 import { OrderForm } from "./order-form";
+import { IndexPanel } from "./index-panel";
 import { HoldingsTable, OrdersTable } from "./portfolio-tables";
 import { Watchlist } from "./watchlist";
 
@@ -50,9 +51,12 @@ export function TradingDesk({ sessionId }: { sessionId: string }) {
         </Panel>
       )}
       <div className="grid items-start gap-4 lg:grid-cols-[240px_minmax(0,1fr)_300px]">
-        <Panel title="Saham" className="max-lg:order-2">
-          <Watchlist stocks={stocks} selected={state.symbol} onSelect={select} />
-        </Panel>
+        <div className="space-y-4 max-lg:order-2">
+          {session && stocks.length > 0 && <IndexPanel session={session} stocks={stocks} />}
+          <Panel title="Saham">
+            <Watchlist stocks={stocks} selected={state.symbol} onSelect={select} />
+          </Panel>
+        </div>
         <div className="min-w-0 max-lg:order-1"><MarketChart market={market} state={state} /></div>
         <Panel title="Order" className="max-lg:order-3">
           {stock && me
