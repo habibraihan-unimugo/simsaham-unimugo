@@ -60,7 +60,13 @@ Email yang dikirim aplikasi secara lokal (atur ulang kata sandi dosen) muncul di
 
 ## Aturan simulasi
 
-**Waktu.** Satu tick sama dengan satu menit pasar. Pada 1x, satu tick berlangsung satu detik, sehingga satu hari bursa (330 menit) selesai dalam 5,5 menit. Jam pasar 09.00–12.00 dan 13.30–16.00 WIB, Senin sampai Jumat. Hari libur bursa tidak diperhitungkan.
+**Waktu.** Satu tick sama dengan satu menit pasar. Pada 1x, satu tick berlangsung satu detik. Jam pasar mengikuti BEI: Senin–Kamis 09.00–12.00 dan 13.30–16.00 WIB (330 menit, 5,5 menit nyata), Jumat 09.00–11.30 dan 14.00–16.00 WIB (270 menit). Hari libur bursa tidak diperhitungkan.
+
+**Saham.** 35 ticker BEI dalam empat kategori: LQ45, KOMPAS100, Non-LQ45, dan Pemantauan Khusus. Kategori hanya pengelompokan untuk belajar; keanggotaan indeks asli berubah berkala, dan aturan papan pemantauan khusus (harga minimum Rp1, lelang berkala) tidak disimulasikan. Mahasiswa dan dosen bisa menandai saham ke watchlist yang tersimpan per akun.
+
+**Riwayat dan indeks.** Saat sesi dibuat, database membuat riwayat 140 hari bursa sebelum tanggal mulai untuk grafik 1h dan 1d, berakhir tepat di harga awal sesi, agar indikator jangka panjang langsung bisa dibaca. Riwayat ini tidak ikut terhapus saat reset. Indeks simulasi adalah rata-rata (harga ÷ harga awal sesi) semua saham sesi dikali 1.000; ini bukan IHSG.
+
+**Analisis teknikal.** Grafik menyediakan MA-5/20/50/100 (SMA atau EMA), Bollinger Bands, RSI, ADX, penanda golden/death cross, pengenalan pola candle, tafsiran otomatis, dan materi ajar. Semuanya dihitung di browser dari candle tersimpan dan tidak memengaruhi harga.
 
 **Harga.** Geometric Brownian Motion dengan faktor pasar bersama, celah harga antar hari, dan sesekali kejutan berita. Harga mengikuti fraksi BEI serta batas harian (naik 35/25/20% menurut harga, turun 15%). Order mahasiswa bukan masukan bagi pembuat harga.
 
@@ -84,7 +90,7 @@ Email yang dikirim aplikasi secara lokal (atur ulang kata sandi dosen) muncul di
 ## Pengujian
 
 ```powershell
-npm test              # generator harga, transaksi, RLS, login NIM, dan pemulihan engine
+npm test              # rumus indikator, generator harga, transaksi, RLS, login NIM, dan pemulihan engine
 npm run build
 npm run test:e2e      # beberapa browser terpisah; memakai Edge atau Chrome di Windows
 ```

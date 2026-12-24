@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MarketChart } from "@/components/market/market-chart";
+import { IndexPanel } from "@/components/market/index-panel";
 import { MarketHeader } from "@/components/market/market-header";
 import { Watchlist } from "@/components/market/watchlist";
 import { Empty, Panel, Stat } from "@/components/ui";
@@ -119,11 +120,14 @@ export function LecturerDesk({ sessionId, classId }: { sessionId: string; classI
         <Panel title="Transaksi langsung"><TradeFeed orders={feed} /></Panel>
       </div>
       <div className="grid items-start gap-4 lg:grid-cols-[240px_minmax(0,1fr)] xl:grid-cols-[240px_minmax(0,1fr)_380px]">
-        <Panel title="Saham">
-          {state.stocks.length
-            ? <Watchlist stocks={state.stocks} selected={state.symbol} onSelect={(s) => market.setView(s, state.timeframe)} />
-            : <Empty>Memuat…</Empty>}
-        </Panel>
+        <div className="space-y-4">
+          {session && state.stocks.length > 0 && <IndexPanel session={session} stocks={state.stocks} />}
+          <Panel title="Saham">
+            {state.stocks.length
+              ? <Watchlist stocks={state.stocks} selected={state.symbol} onSelect={(s) => market.setView(s, state.timeframe)} />
+              : <Empty>Memuat…</Empty>}
+          </Panel>
+        </div>
         <MarketChart market={market} state={state} />
         <Panel title="Catatan audit" className="lg:max-xl:col-span-2"><AuditLog rows={audit} /></Panel>
       </div>

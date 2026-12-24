@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isNewDay, MINUTES_PER_DAY, nextBucket } from '../src/market/clock.js';
+import { dayProgress, isNewDay, MINUTES_PER_DAY, minutesOn, nextBucket } from '../src/market/clock.js';
 import { dailyLimits, generateTick, tickSize, type StockState } from '../src/market/generator.js';
 
 const wib = (s: string) => Date.parse(`${s}+07:00`);
@@ -11,12 +11,27 @@ describe('jam pasar', () => {
     expect(nextBucket(wib('2027-01-04T16:00'))).toBe(wib('2027-01-05T09:00'));
     expect(nextBucket(wib('2027-01-08T16:00'))).toBe(wib('2027-01-11T09:00')); // Jumat -> Senin
   });
-  it('satu hari bursa = 330 menit', () => {
-    let t = wib('2027-01-04T09:00');
+  const minutes = (day: string, next: string) => {
+    let t = wib(`${day}T09:00`);
     let n = 0;
-    for (let b = nextBucket(t); b < wib('2027-01-05T00:00'); b = nextBucket(t)) (t = b + 60_000), n++;
-    expect(n).toBe(330);
+    for (let b = nextBucket(t); b < wib(`${next}T00:00`); b = nextBucket(t)) (t = b + 60_000), n++;
+    return n;
+  };
+  it('Senin-Kamis 330 menit, Jumat 270 menit', () => {
+    expect(minutes('2027-01-04', '2027-01-05')).toBe(330);
+    expect(minutes('2027-01-08', '2027-01-09')).toBe(270);
     expect(MINUTES_PER_DAY).toBe(330);
+    expect([0, 1, 4, 5, 6].map(minutesOn)).toEqual([0, 330, 330, 270, 0]);
+  });
+  it('istirahat Jumat 11.30-14.00', () => {
+    expect(nextBucket(wib('2027-01-08T11:29'))).toBe(wib('2027-01-08T11:29'));
+    expect(nextBucket(wib('2027-01-08T11:30'))).toBe(wib('2027-01-08T14:00'));
+    expect(nextBucket(wib('2027-01-07T11:30'))).toBe(wib('2027-01-07T11:30')); // Kamis tetap buka
+  });
+  it('kemajuan hari mengikuti jadwal hari itu', () => {
+    expect(dayProgress(wib('2027-01-08T09:00'))).toBe(0);
+    expect(dayProgress(wib('2027-01-08T14:00'))).toBeCloseTo(150 / 270);
+    expect(dayProgress(wib('2027-01-04T13:30'))).toBeCloseTo(180 / 330);
   });
 });
 
@@ -69,7 +84,8 @@ describe('generator harga', () => {
   it('volatilitas hasil simulasi mendekati parameter saham', () => {
     const days = 200;
     const s = run('vol', 330 * days);
-    const closes = Array.from({ length: days }, (_, d) => s[(d + 1) * 330 - 1]!.ticks[2]!.c);
+    // Harga tutup = tick terakhir sebelum hari baru (Jumat lebih pendek dari hari lain).
+    const closes = s.filter((_, i) => s[i + 1]?.newDay).map((t) => t.ticks[2]!.c);
     const r = closes.slice(1).map((c, i) => Math.log(c / closes[i]!));
     const mean = r.reduce((a, b) => a + b, 0) / r.length;
     const annual = Math.sqrt((r.reduce((a, b) => a + (b - mean) ** 2, 0) / r.length) * 252);

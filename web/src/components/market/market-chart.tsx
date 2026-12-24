@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef } from "react";
-import { PriceChart } from "@/components/price-chart";
+import { AnalysisChart } from "@/components/technical/analysis-chart";
 import { Panel } from "@/components/ui";
 import { num, percentSigned, short, tone } from "@/lib/format";
 import type { MarketConnection, MarketState } from "@/lib/market/connection";
@@ -43,7 +43,7 @@ export function MarketChart({ market, state }: { market: MarketConnection; state
         ) : <span className="text-sm text-muted">Memuat harga…</span>}
         <TimeframePicker value={state.timeframe} onChange={(t) => state.symbol && market.setView(state.symbol, t)} />
       </div>
-      <PriceChart
+      <AnalysisChart
         candles={state.candles}
         version={state.candleVersion}
         label={`${state.symbol ?? ""} ${state.timeframe}`}
