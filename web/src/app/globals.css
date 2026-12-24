@@ -25,6 +25,11 @@
   --ind-band: #7a8792;
   --ind-rsi: #8a4fc7;
   --ind-adx: #7d6a00;
+  /* Dua seri pertama palet kategorikal yang sudah divalidasi untuk buta warna. */
+  --series-1: #257de0;
+  --series-2: #f47230;
+  /* Tepi badan dan sumbu high/low candle. */
+  --candle-edge: #1b2329;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -50,6 +55,9 @@
     --ind-band: #8796a2;
     --ind-rsi: #c39cf2;
     --ind-adx: #e0c25a;
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --candle-edge: #c9d3da;
   }
 }
 

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MarketChart } from "@/components/market/market-chart";
 import { IndexPanel } from "@/components/market/index-panel";
+import { FundamentalPanel } from "@/components/fundamental/fundamental-panel";
 import { MarketHeader } from "@/components/market/market-header";
 import { Watchlist } from "@/components/market/watchlist";
 import { Empty, Panel, Stat } from "@/components/ui";
@@ -131,6 +132,9 @@ export function LecturerDesk({ sessionId, classId }: { sessionId: string; classI
         <MarketChart market={market} state={state} />
         <Panel title="Catatan audit" className="lg:max-xl:col-span-2"><AuditLog rows={audit} /></Panel>
       </div>
+      {state.stocks.length > 0 && (
+        <FundamentalPanel stocks={state.stocks} selected={state.symbol} onSelect={(s) => market.setView(s, state.timeframe)} />
+      )}
     </div>
   );
 }

@@ -51,6 +51,23 @@ describe('riwayat sebelum sesi', () => {
     expect(await candles(ani, s, 'BBCA', '1h')).toHaveLength(hourlyBefore);
   });
 
+  it('35 saham dibuat cepat, dan candle 1h punya sumbu high/low seperti candle sesi', async () => {
+    const { rows: [all] } = await sql.query<{ s: string[] }>('select array_agg(symbol order by symbol) s from stocks');
+    const started = Date.now();
+    const s = await createSession(dosen, classId, all!.s);
+    // Riwayat dibuat di dalam permintaan pembuatan sesi; batas waktu Supabase untuk klien 8 detik.
+    expect(Date.now() - started).toBeLessThan(3000);
+    const { rows: [r] } = await sql.query(
+      `select count(*)::int n,
+              count(*) filter (where high = greatest(open, close) and low = least(open, close))::int flat,
+              count(*) filter (where low > least(open, close) or high < greatest(open, close))::int invalid
+         from market_candles where session_id = $1 and run_no = 0 and timeframe = '1h'`, [s]);
+    expect(r.n).toBeGreaterThan(35 * 800);
+    expect(r.invalid).toBe(0);
+    // Dengan 4 titik per jam dulu sekitar 60% tanpa sumbu; candle sesi dari engine sekitar 20%.
+    expect(r.flat / r.n).toBeLessThan(0.3);
+  });
+
   it('orang luar tidak bisa membaca riwayat sesi', async () => {
     const s = await createSession(dosen, classId, ['BBCA']);
     await expect(candles(luar, s, 'BBCA', '1d')).rejects.toThrow(/akses/);

@@ -68,6 +68,10 @@ Email yang dikirim aplikasi secara lokal (atur ulang kata sandi dosen) muncul di
 
 **Analisis teknikal.** Grafik menyediakan MA-5/20/50/100 (SMA atau EMA), Bollinger Bands, RSI, ADX, penanda golden/death cross, pengenalan pola candle, tafsiran otomatis, dan materi ajar. Semuanya dihitung di browser dari candle tersimpan dan tidak memengaruhi harga.
 
+**Analisis fundamental.** Panel di bawah grafik berisi rasio saham terpilih (EPS, BVPS, PER, PBV, ROE, ROA, NPM, DER, current ratio, dividend yield, earnings yield, pertumbuhan laba, PEG), DuPont, skor kualitas, interpretasi otomatis, perbandingan saham dengan preset penyaring, nilai wajar (PER, PBV, Graham number, Gordon growth) dengan asumsi yang bisa diubah, dan materi ajar. Laporan keuangannya **data ilustrasi** di [web/src/lib/fundamental-data.ts](web/src/lib/fundamental-data.ts), bukan laporan resmi emiten; harganya memakai harga simulasi, jadi PER, PBV, dan dividend yield ikut bergerak.
+
+**Evaluasi portofolio.** Di halaman mahasiswa, panel yang sama punya tab Evaluasi portofolio: bobot dan alokasi, jumlah efektif saham (1 ÷ HHI), beta terhadap Indeks simulasi, volatilitas tahunan, Sharpe (bunga bebas risiko 6%), max drawdown, manfaat diversifikasi, valuasi gabungan, evaluasi otomatis, dan laporan CSV untuk tugas. Angka risiko memakai back-cast: bobot saat ini diterapkan pada 120 hari harga simulasi terakhir, bukan riwayat transaksi.
+
 **Harga.** Geometric Brownian Motion dengan faktor pasar bersama, celah harga antar hari, dan sesekali kejutan berita. Harga mengikuti fraksi BEI serta batas harian (naik 35/25/20% menurut harga, turun 15%). Order mahasiswa bukan masukan bagi pembuat harga.
 
 **Order.**
@@ -90,7 +94,7 @@ Email yang dikirim aplikasi secara lokal (atur ulang kata sandi dosen) muncul di
 ## Pengujian
 
 ```powershell
-npm test              # rumus indikator, generator harga, transaksi, RLS, login NIM, dan pemulihan engine
+npm test              # rumus indikator, fundamental, dan evaluasi portofolio, generator harga, transaksi, RLS, login NIM, dan pemulihan engine
 npm run build
 npm run test:e2e      # beberapa browser terpisah; memakai Edge atau Chrome di Windows
 ```

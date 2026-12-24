@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { FundamentalPanel } from "@/components/fundamental/fundamental-panel";
 import { Empty, Panel, Stat } from "@/components/ui";
 import { percentSigned, rupiah, rupiahSigned, tone } from "@/lib/format";
 import { useMarket } from "@/lib/market/use-market";
@@ -79,6 +80,9 @@ export function TradingDesk({ sessionId }: { sessionId: string }) {
         {tab === "pending" && <OrdersTable key="pending" orders={pending} canCancel={!finished} onChanged={refresh} empty="Tidak ada order yang menunggu." />}
         {tab === "history" && <OrdersTable key="history" orders={me?.orders.filter((o) => o.status !== "PENDING") ?? []} canCancel={false} onChanged={refresh} empty="Belum ada order." />}
       </Panel>
+      {stocks.length > 0 && (
+        <FundamentalPanel stocks={stocks} selected={state.symbol} onSelect={select} portfolio={session && me ? { session, me } : undefined} />
+      )}
     </div>
   );
 }

@@ -19,6 +19,7 @@ import type { Line, MaPeriod, Technicals } from "@/lib/indicators";
 import { tickSize } from "@/lib/trading";
 import type { Candle } from "@/lib/types";
 import type { IndicatorSettings } from "@/lib/use-indicator-settings";
+import { CandleWicks } from "./candle-wicks";
 
 /** Lightweight Charts menampilkan UTC, jadi waktu digeser ke WIB (UTC+7) khusus untuk tampilan. */
 const WIB = 25_200;
@@ -77,6 +78,7 @@ interface Api {
   volume: ISeriesApi<"Histogram">;
   lines: Record<LineKey, ISeriesApi<"Line">>;
   markers: ISeriesMarkersPluginApi<Time>;
+  wicks: CandleWicks;
   css: (name: string) => string;
 }
 
@@ -129,12 +131,16 @@ export function PriceChart({ candles, version, daily, label, technicals, setting
       ...[70, 50, 30].map((p) => lines.rsi.createPriceLine({ price: p, lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: p !== 50, title: "" })),
       ...[20, 25].map((p) => lines.adx.createPriceLine({ price: p, lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: "" })),
     ];
+    // Margin bawaan (20% atas) memendekkan candle; sisakan secukupnya untuk penanda GC/DC.
+    price.priceScale().applyOptions({ scaleMargins: { top: 0.1, bottom: 0.08 } });
     const markers = createSeriesMarkers(price, []);
+    const wicks = new CandleWicks(at);
+    price.attachPrimitive(wicks);
     const panes = chart.panes();
     [4, 1, 1.6, 1.6].forEach((f, i) => panes[i]?.setStretchFactor(f));
 
     const paint = () => {
-      const up = css("--up"), down = css("--down"), line = css("--line");
+      const up = css("--up"), down = css("--down"), line = css("--line"), edge = css("--candle-edge");
       chart.applyOptions({
         layout: {
           background: { color: css("--surface") },
@@ -144,7 +150,9 @@ export function PriceChart({ candles, version, daily, label, technicals, setting
         },
         grid: { vertLines: { visible: false }, horzLines: { color: line } },
       });
-      price.applyOptions({ upColor: up, downColor: down, wickUpColor: up, wickDownColor: down, borderVisible: false });
+      // Model buku ajar: badan bergaris tepi, sumbu tebal (digambar CandleWicks) berwarna sama dengan tepi.
+      price.applyOptions({ upColor: up, downColor: down, wickVisible: false, borderVisible: true, borderUpColor: edge, borderDownColor: edge });
+      wicks.setColor(edge);
       volume.applyOptions({ color: css("--muted") });
       for (const key of KEYS) lines[key].applyOptions({ color: css(LINES[key].color) });
       for (const g of guides) g.applyOptions({ color: css("--ind-band") });
@@ -157,7 +165,7 @@ export function PriceChart({ candles, version, daily, label, technicals, setting
       if (range && range.from < 10) older.current?.();
     });
     chart.subscribeCrosshairMove((p) => hover.current?.(typeof p.time === "number" ? p.time - WIB : null));
-    api.current = { chart, price, volume, lines, markers, css };
+    api.current = { chart, price, volume, lines, markers, wicks, css };
     drawn.current = null;
     return () => {
       scheme.removeEventListener("change", paint);
@@ -236,7 +244,9 @@ export function PriceChart({ candles, version, daily, label, technicals, setting
         if (shift !== 0) scale.setVisibleLogicalRange({ from: range.from + shift, to: range.to + shift });
       } else if (!same || candles.length === 0 || before.last < candles[0]![0]) {
         a.price.priceScale().applyOptions({ autoScale: true });
-        const bars = Math.min(120, Math.max(40, candles.length));
+        // 60 candle awal: badan cukup lebar dan rentang harga cukup sempit agar sumbu high/low terbaca.
+        // Riwayat lebih panjang tetap bisa dilihat dengan menggeser atau memperkecil grafik.
+        const bars = Math.min(60, Math.max(40, candles.length));
         scale.setVisibleLogicalRange({ from: candles.length - bars, to: candles.length + 3 });
       }
     } else {
@@ -255,6 +265,7 @@ export function PriceChart({ candles, version, daily, label, technicals, setting
         }
       }
     }
+    a.wicks.setCandles(candles);
     lastVersion.current = { version, label };
     drawn.current = { last: candles.at(-1)?.[0] ?? 0, count: candles.length, maType };
   }, [candles, version, label, technicals]);
